@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142b24">
+  <title>BeLoved — Keuangan Pribadi</title>
+  <style>
+    :root{--bg:#f4f7f4;--ink:#17251f;--muted:#68766f;--green:#1d5944;--line:#e1e9e3;--card:#fff;--red:#b53e3e}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    .wrap{max-width:960px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+    h1{font-size:27px;margin:0;color:var(--green)}h2{font-size:18px;margin:0 0 14px}.sub{color:var(--muted);font-size:13px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 5px 18px #173d2710}
+    .auth{max-width:440px;margin:50px auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat{padding:15px;border:1px solid var(--line);border-radius:12px}.stat small{display:block;color:var(--muted);margin-bottom:5px}.stat strong{font-size:20px}
+    label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d5dfd7;border-radius:10px;font:inherit;background:white;color:var(--ink)}
+    textarea{min-height:68px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button{border:0;border-radius:10px;background:var(--green);color:white;padding:11px 15px;font:600 14px system-ui;cursor:pointer}
+    button.secondary{background:#eaf1ec;color:var(--green)}button.danger{background:#fff0f0;color:var(--red);padding:7px 10px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}.msg{font-size:13px;color:var(--muted);margin-top:10px;min-height:18px}
+    .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:600}
+    .income{color:#18804e;font-weight:700}.expense{color:#b53e3e;font-weight:700}.right{text-align:right}
+    .pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf4ef;color:var(--green);font-size:12px}
+    @media(max-width:650px){.grid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.top{align-items:flex-start}.stat strong{font-size:18px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top"><div><h1>BeLoved</h1><div class="sub">Catatan keuangan pribadi</div></div><button id="logoutBtn" class="secondary hidden">Keluar</button></header>
+
+    <section id="authPanel" class="card auth">
+      <h2>Masuk ke BeLoved</h2>
+      <div class="sub">Gunakan email dan kata sandi akun BeLoved.</div>
+      <label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="nama@email.com">
+      <label for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" placeholder="Kata sandi">
+      <div class="actions"><button id="loginBtn">Masuk</button><button id="signupBtn" class="secondary">Daftar akun</button></div>
+      <div id="authMsg" class="msg"></div>
+    </section>
+
+    <section id="appPanel" class="hidden">
+      <div class="card">
+        <h2>Ringkasan bulan ini</h2>
+        <div class="grid">
+          <div class="stat"><small>Saldo keseluruhan</small><strong id="balance">Rp0</strong></div>
+          <div class="stat"><small>Pemasukan bulan ini</small><strong id="incomeTotal" class="income">Rp0</strong></div>
+          <div class="stat"><small>Pengeluaran bulan ini</small><strong id="expenseTotal" class="expense">Rp0</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Tambah transaksi</h2>
+        <form id="transactionForm">
+          <div class="formgrid">
+            <div><label for="kind">Jenis</label><select id="kind"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select></div>
+            <div><label for="amount">Nominal (Rp)</label><input id="amount" type="number" min="1" step="1" required placeholder="Contoh: 25000"></div>
+            <div><label for="category">Kategori</label><input id="category" maxlength="60" required placeholder="Contoh: Makan"></div>
+            <div><label for="date">Tanggal</label><input id="date" type="date" required></div>
+          </div>
+          <label for="note">Catatan (opsional)</label><textarea id="note" maxlength="500" placeholder="Tambahkan keterangan..."></textarea>
+          <div class="actions"><button type="submit">Simpan transaksi</button></div>
+          <div id="formMsg" class="msg"></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Riwayat transaksi</h2>
+        <div class="formgrid" style="margin-bottom:12px">
+          <div><label for="filterMonth">Filter bulan</label><input id="filterMonth" type="month"></div>
+          <div><label for="filterKind">Jenis transaksi</label><select id="filterKind"><option value="all">Semua</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></div>
+        </div>
+        <div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Transaksi</th><th>Kategori / Catatan</th><th class="right">Nominal</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="5">Memuat...</td></tr></tbody></table></div>
+        <div id="listMsg" class="msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://jzfxesqfmfkvkphalust.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0q9rSkNIP-04B5XfriIfog_hjg4OJhN";
+    const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const $ = (id) => document.getElementById(id);
+    const money = (n) => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+    const today = new Date();
+    $("date").value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+    $("filterMonth").value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
+
+    function message(id, text, error=false){ const el=$(id); el.textContent=text; el.style.color=error?"#b53e3e":""; }
+    function showApp(user){
+      $("authPanel").classList.add("hidden"); $("appPanel").classList.remove("hidden"); $("logoutBtn").classList.remove("hidden");
+      $("listMsg").textContent = user?.email ? `Login sebagai ${user.email}` : "";
+      loadTransactions();
+    }
+    function showAuth(){ $("authPanel").classList.remove("hidden"); $("appPanel").classList.add("hidden"); $("logoutBtn").classList.add("hidden"); }
+
+    $("loginBtn").addEventListener("click", async()=>{
+      const email=$("email").value.trim(), password=$("password").value;
+      if(!email||!password){message("authMsg","Isi email dan kata sandi terlebih dahulu.",true);return;}
+      message("authMsg","Sedang masuk...");
+      const {data,error}=await db.auth.signInWithPassword({email,password});
+      if(error) message("authMsg",error.message,true); else {message("authMsg","");showApp(data.user);}
+    });
+    $("signupBtn").addEventListener("click", async()=>{
+      const email=$("email").value.trim(), password=$("password").value;
+      if(!email||!password){message("authMsg","Isi email dan kata sandi terlebih dahulu.",true);return;}
+      if(password.length<6){message("authMsg","Kata sandi minimal 6 karakter.",true);return;}
+      message("authMsg","Membuat akun...");
+      const {data,error}=await db.auth.signUp({email,password});
+      if(error) message("authMsg",error.message,true);
+      else if(data.session) {message("authMsg","Akun berhasil dibuat.");showApp(data.user);}
+      else message("authMsg","Pendaftaran diterima. Cek email untuk konfirmasi, lalu masuk.");
+    });
+    $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();showAuth();});
+    $("transactionForm").addEventListener("submit",async(e)=>{
+      e.preventDefault(); const {data:{user}}=await db.auth.getUser();
+      if(!user){message("formMsg","Sesi login berakhir. Silakan masuk kembali.",true);showAuth();return;}
+      const amount=Number($("amount").value);
+      if(!Number.isSafeInteger(amount)||amount<=0){message("formMsg","Nominal harus berupa angka positif.",true);return;}
+      const payload={user_id:user.id,kind:$("kind").value,amount,category:$("category").value.trim(),note:$("note").value.trim(),transaction_date:$("date").value};
+      message("formMsg","Menyimpan...");
+      const {error}=await db.from("transactions").insert(payload);
+      if(error){message("formMsg",error.message,true);return;}
+      $("amount").value="";$("category").value="";$("note").value="";
+      message("formMsg","Transaksi berhasil disimpan.");await loadTransactions();
+    });
+    $("filterMonth").addEventListener("change",loadTransactions);
+    $("filterKind").addEventListener("change",loadTransactions);
+
+    async function loadTransactions(){
+      message("listMsg","Memuat transaksi...");
+      const {data:{user}}=await db.auth.getUser();
+      if(!user){showAuth();return;}
+      const {data,error}=await db.from("transactions").select("*").eq("user_id",user.id).order("transaction_date",{ascending:false}).order("created_at",{ascending:false});
+      if(error){$("rows").innerHTML=`<tr><td colspan="5">Gagal memuat: ${escapeHtml(error.message)}</td></tr>`;return;}
+      const all=data||[];
+      const month=$("filterMonth").value, kind=$("filterKind").value;
+      const filtered=all.filter(t=>(!month||String(t.transaction_date).slice(0,7)===month)&&(kind==="all"||t.kind===kind));
+      const currentMonth=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
+      const monthRows=all.filter(t=>String(t.transaction_date).slice(0,7)===currentMonth);
+      const income=monthRows.filter(t=>t.kind==="income").reduce((s,t)=>s+Number(t.amount),0);
+      const expense=monthRows.filter(t=>t.kind==="expense").reduce((s,t)=>s+Number(t.amount),0);
+      const balance=all.reduce((s,t)=>s+(t.kind==="income"?1:-1)*Number(t.amount),0);
+      $("balance").textContent=money(balance);$("incomeTotal").textContent=money(income);$("expenseTotal").textContent=money(expense);
+      $("rows").innerHTML=filtered.length?filtered.map(t=>`<tr><td>${escapeHtml(t.transaction_date)}</td><td><span class="${t.kind}">${t.kind==="income"?"Pemasukan":"Pengeluaran"}</span></td><td><b>${escapeHtml(t.category)}</b><br><span class="sub">${escapeHtml(t.note||"—")}</span></td><td class="right">${money(t.amount)}</td><td><button class="danger" data-delete="${t.id}">Hapus</button></td></tr>`).join(""):`<tr><td colspan="5">Belum ada transaksi untuk filter ini.</td></tr>`;
+      $("rows").querySelectorAll("[data-delete]").forEach(btn=>btn.addEventListener("click",()=>deleteTransaction(btn.dataset.delete)));
+      message("listMsg",`${filtered.length} transaksi ditampilkan.`);
+    }
+    async function deleteTransaction(id){
+      if(!confirm("Hapus transaksi ini?"))return;
+      const {error}=await db.from("transactions").delete().eq("id",id);
+      if(error)message("listMsg",error.message,true);else await loadTransactions();
+    }
+    function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+    const {data:{session}}=await db.auth.getSession();
+    if(session)showApp(session.user);else showAuth();
+    db.auth.onAuthStateChange((_event,session)=>{if(session)showApp(session.user);else showAuth();});
+  </script>
+</body>
+</html>
